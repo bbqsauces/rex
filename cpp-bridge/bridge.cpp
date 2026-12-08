@@ -1,6 +1,8 @@
 #include <emscripten/bind.h>
 #include <string>
 #include <sstream>
+#include <vector>
+#include <cstdint>
 #include "db.h"
 #include "engine.h"
 #include "lexer.h"
@@ -22,10 +24,37 @@ TODO:
 // em++ bridge.cpp ../cpp-src/*.cpp --bind -sMODULARIZE=1 -I../cpp-src -O3 -o module.js
 
 
+// big string with all the data on it
+// big string gets deleted, refreshed, and resent every single time
+// pull the file from memory
+
+std::array<uint8_t,4096> outputbuffer{};
 using namespace emscripten;
+
+void createTable(std::string& input){
+    // TODO: Create Table Logic
+    
+};
+
+
+/*
+{   
+    columns: [col1, col2, col3],
+    name: "name",
+    rows:
+    [
+        {col1: val, col2: val, col3: val},
+        {col1: val, col2: val, col3: val}
+    ]
+    data1, data2, data3
+    data4, data5, data6
+}
+*/
 
 EMSCRIPTEN_BINDINGS(backend_bridge){
     class_<Table>("Table")
-        .constructor<std::string>()  
-        .function("addCol", &Table::addCol);
-}
+        .constructor<std::string>()
+        .function("addCol", &Table::addCol)
+        .function("addRow", &Table::addRow);
+
+}   
