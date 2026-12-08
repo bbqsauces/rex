@@ -35,6 +35,18 @@ When this is enabled it is compiled to WASM using emscripten, so you need to hav
 
 It is designed for emsdk 6.0.13 (the latest at the time of writing).
 
+# Bridge
+
+The bridge functions are built into `main.cpp`. These functions work as wrappers that allow
+information from the frontend to be processed by the backend. When a file is compiled with
+Emscripten, a WASM and JS file are created.
+
+## extern "C"
+
+All C++ functions must be wrapped in this specific linkage specification. This is done so that
+the compiler does not change any/mangle of the function names, which allows for the JS and WASM to 
+locate and utilize the proper C++ functions.
+
 # Organization
 
 Currently it is split into a file per component, although most components are closely linked with one before and after then in the execution.
@@ -196,3 +208,5 @@ When called from main `tl = true`, otherwise `tl = false`.
 The data structure that stores a single table
 
 Each `Table` has a number of `Rows`, which have a number of `Records`.
+
+
