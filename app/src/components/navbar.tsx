@@ -10,24 +10,18 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ showGuide, onToggleGuide, showSymbols, onToggleSymbols }) => {
-  const onLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    if (window.confirm('This will refresh the page clear tables and history, are you sure you want to refresh?')) {
-      window.location.reload();
-    }
-  };
 
   return (
     <nav>
         <div className="bg-header border-b-[length:var(--border-heavy)] border-ink">
             <div className="flex items-stretch">
-                <a href="/" onClick={onLogoClick} className="w-72 shrink-0 flex items-center justify-center py-2 bg-olive border-r-[length:var(--border-heavy)] border-ink">
+                <div className="w-72 shrink-0 flex items-center justify-center py-2 bg-olive border-r-[length:var(--border-heavy)] border-ink">
                     <img
                     src={dinoImg}
                     alt="Dino"
                     style={{ width: '113px', height: '113px' }}
                     />
-                </a>
+                </div>
                 <div className="flex items-center gap-8 px-9">
                     <h1 className="font-display text-5xl uppercase tracking-widest text-header-fg [text-shadow:3px_3px_0_var(--color-ink)] minimal:[text-shadow:none]">
                         R.E.X. - Relational Algebra Explorer

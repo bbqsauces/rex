@@ -28,7 +28,7 @@ jobs:
       - name: Install nodejs
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
 
@@ -36,7 +36,7 @@ jobs:
     # we run our build script logic
       - name: Build step
         run: |
-          bash scripts/build.sh
+          bash scripts/s3_build.sh
 
     # Loading our aws environment variables
       - name: Configure AWS credentials

@@ -48,9 +48,6 @@ static inline constexpr bool isnum(const std::string &c) {
 static inline constexpr bool isalphanum(const std::string &c) {
     return isalpha(c) || isnum(c);
 }
-static inline constexpr bool islitchar(const std::string &c) {
-    return isalpha(c) || isnum(c) || (c.size() == 1 && c[0] == ' ');
-}
 static inline constexpr bool iswhitespace(const std::string &c) {
     return c.size() == 1 && (c[0] == ' ' || c[0] == '\n' || c[0] == '\t');
 }
@@ -80,10 +77,6 @@ void Token::print() const {
        ret.push_back(nexttok); \
    }
 
-static inline bool iskw(const std::string &ident) {
-    return ident == "select" || ident == "project" || ident == "product";
-}
-
 std::vector<Token> lex(const std::string &input, int &fail_index) {
     Stream stream{input};
     std::vector<Token> ret{};
@@ -91,29 +84,22 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
     fail_index = 0;
     std::string next = stream.peek();
     while (next != "") {
-        if (isalpha(next)) {
+        if (isalpha(next) || next == ".") {
             // Literal/keyword
             Token nexttok(stream, TokenType::Literal);
-            bool space = false;
             do {
                 nexttok.data += stream.eat();
-                space = next == " ";
                 next = stream.peek();
-                if (next == " " && iskw(nexttok.data)) break;
-            } while (!space ? islitchar(next) : isalpha(next));
+            } while (isalphanum(next) || next == ".");
             nexttok.finish(stream);
-
-            // Remove trailing whitespace
-            while (nexttok.data[nexttok.data.size() - 1] == ' ') {
-                nexttok.data.resize(nexttok.data.size() - 1);
-            }
 
             // Check if it's a keyword
             if (nexttok.data == "select") nexttok.tt = TokenType::Selection;
             if (nexttok.data == "project") nexttok.tt = TokenType::Projection;
             if (nexttok.data == "product") nexttok.tt = TokenType::Product;
+            if (nexttok.data == "join") nexttok.tt = TokenType::Join;
             ret.push_back(nexttok);
-        } else if (isnum(next) || next == ".") {
+        } else if (isnum(next)) {
             // This intentionally doesn't handle negatives!
             // They are easier to handle in parsing
             // Negative numbers aren't real anyway
@@ -174,6 +160,10 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
                 }
                 stream.eat();
                 next = stream.peek();
+                if (next == "") {
+                    std::cout << "Error: Failed to lex, unexpected EOL while parsing string" << std::endl;
+                    return {};
+                }
             }
 
             // Finish
@@ -224,7 +214,20 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
             }
             nexttok.finish(stream);
             ret.push_back(nexttok);
+        } else if (next == "=") {
+            Token nexttok(stream, TokenType::Equal);
+            nexttok.data = next;
+            stream.eat();
+            if (stream.peek() == "=") {
+                nexttok.data += "=";
+                stream.eat();
+            }
+            nexttok.finish(stream);
+            ret.push_back(nexttok);
         }
+        SINGLE_CHAR_LEX("≤", TokenType::LessEq)
+        SINGLE_CHAR_LEX("≥", TokenType::GreaterEq)
+        SINGLE_CHAR_LEX("≠", TokenType::NotEq)
         SINGLE_CHAR_LEX(",", TokenType::Comma)
         SINGLE_CHAR_LEX("(", TokenType::LParan)
         SINGLE_CHAR_LEX(")", TokenType::RParan)
@@ -233,7 +236,6 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
         SINGLE_CHAR_LEX("{", TokenType::LBrace)
         SINGLE_CHAR_LEX("}", TokenType::RBrace)
         SINGLE_CHAR_LEX("_", TokenType::Underscore)
-        SINGLE_CHAR_LEX("=", TokenType::Equal)
         SINGLE_CHAR_LEX("+", TokenType::Plus)
         SINGLE_CHAR_LEX("*", TokenType::Times)
         SINGLE_CHAR_LEX("/", TokenType::Div)
@@ -242,11 +244,13 @@ std::vector<Token> lex(const std::string &input, int &fail_index) {
         SINGLE_CHAR_LEX("σ", TokenType::Selection)
         SINGLE_CHAR_LEX("π", TokenType::Projection)
         SINGLE_CHAR_LEX("Χ", TokenType::Product)
-        // TODO: Keywords for all of these
+        SINGLE_CHAR_LEX("⨯", TokenType::Product)
         SINGLE_CHAR_LEX("⋈", TokenType::Join)
-        SINGLE_CHAR_LEX("ρ", TokenType::Rename)
-        SINGLE_CHAR_LEX("∪", TokenType::Union)
-        SINGLE_CHAR_LEX("∩", TokenType::Intersect)
+        SINGLE_CHAR_LEX("⨝", TokenType::Join)
+        // TODO: Keywords for all of these
+        //SINGLE_CHAR_LEX("ρ", TokenType::Rename)
+        //SINGLE_CHAR_LEX("∪", TokenType::Union)
+        //SINGLE_CHAR_LEX("∩", TokenType::Intersect)
         else if (iswhitespace(next)) {
             // Skip whitespace
             stream.eat();
