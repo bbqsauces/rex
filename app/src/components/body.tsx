@@ -822,7 +822,7 @@ const Body: React.FC<BodyProps> = ({ replaceResult, addToHistory, showSymbols, s
             onChange={(event) => {
               if (isTheme(event.target.value)) setTheme(event.target.value);
             }}
-            className={`${retroBtn} bg-paper text-ink cursor-pointer`}
+            className={`${retroBtn} [field-sizing:content] bg-paper text-ink cursor-pointer`}
           >
             <option value="retro">Retro Theme</option>
             <option value="classic">Minimal Light Theme</option>
