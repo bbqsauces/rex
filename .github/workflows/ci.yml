@@ -8,43 +8,42 @@ on:
       - prod
   workflow_dispatch:
 
+permissions:
+  contents: read
 
 # TODO
-# add jobs for linting, formatting, unit tests, integration tests, e2e tests, etc
-
+# Add jobs for linting, formatting, unit tests, integration tests, e2e tests, etc.
 jobs:
-
   build:
     runs-on: ubuntu-latest
     steps:
-      
-      # gets the repository
+      # Gets the repository
       - name: Checkout repository
-      - uses: actions/checkout@v4
-      
-      # installs node (MUST USE VERSION 24)
-      - name: Install nodejs v24
-      - uses: actions/setup-node@v4
+        uses: actions/checkout@v4
+
+      # Installs Node (MUST USE VERSION 24)
+      - name: Install Node.js v24
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
-      
-      # installs emscripten
-      - name: Install emscripten
-      - uses: mymindstorm/setup-emsdk@v14
+
+      # Installs Emscripten
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
         with:
           version: latest
-      
-      # run build commands
+
+      # Runs build scripts
       - name: Run build scripts
-      - run: |
+        run: |
           bash scripts/build_wasm.sh
           bash scripts/build_frontend.sh
-      
-      # save the builds
+
+      # Saves the builds
       - name: Upload build outputs
-      - uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4
         with:
           name: build-output
           path: |
