@@ -14,7 +14,7 @@ permissions:
 # TODO
 # Add jobs for linting, formatting, unit tests, integration tests, e2e tests, etc.
 jobs:
-  build:
+  ci-build:
     runs-on: ubuntu-latest
     steps:
       # Gets the repository
