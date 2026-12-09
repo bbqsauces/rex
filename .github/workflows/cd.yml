@@ -46,7 +46,7 @@ jobs:
           path: app/dist
 
   cd-deploy:
-    needs: build
+    needs: cd-build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
