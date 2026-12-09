@@ -1,0 +1,51 @@
+name: Integration Process
+
+# Describes how the workflow is triggered
+on:
+  pull_request:
+    branches:
+      - main
+      - prod
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# TODO
+# Add jobs for linting, formatting, unit tests, integration tests, e2e tests, etc.
+jobs:
+  ci-build:
+    runs-on: ubuntu-latest
+    steps:
+      # Gets the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Installs Node (MUST USE VERSION 24)
+      - name: Install Node.js v24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      # Installs Emscripten
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      # Runs build scripts
+      - name: Run build scripts
+        run: |
+          bash scripts/build_wasm.sh
+          bash scripts/build_frontend.sh
+
+      # Saves the builds
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            app/dist/
+            app/src/wasm/

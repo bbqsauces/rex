@@ -4,7 +4,12 @@ import TableEditorModal from './tableEditorModal';
 import HistoryModal from './historyModal';
 import Wiki from './wiki';
 
-const apiUrl = import.meta.env.VITE_API_URL + "/relational_algebra";
+import Module from "../wasm/rex.js";
+
+const wasm = await Module();
+const bridge_run_query = wasm.cwrap("bridge_run_query", "number", ["string"]);
+const bridge_addTable = wasm.cwrap("bridge_addTable", "number", ["string", "string"]);
+const bridge_get_result = wasm.cwrap("bridge_get_result", "string", []);
 
 const retroBtn =
   "min-h-[52px] px-6 py-2 rounded-theme border-[length:var(--border-w)] border-ink " +
@@ -21,7 +26,7 @@ const symbolKeys: { symbol: string; label: string }[] = [
   { symbol: '-', label: 'difference' },
   { symbol: '∪', label: 'union' },
   { symbol: '∩', label: 'intersection' },
-  { symbol: '⨝', label: 'natural join' },
+  { symbol: '⨝', label: 'join' },
   { symbol: '≤', label: 'less or equal' },
   { symbol: '≥', label: 'greater or equal' },
   { symbol: '≠', label: 'not equal' },
@@ -163,33 +168,31 @@ interface TableData {
   rows: TableRow[];
 }
 
-async function executeQuery(tables: TableData[], queries: string[]): Promise<{result: string}> {
-  // Transform tables to { tableName: {column1: [values...], column2: [values...]}, ... }
-  const relations: Record<string, Record<string, (string | number)[]>> = {};
-  tables.forEach(table => {
-    const columnData: Record<string, (string | number)[]> = {};
-    table.columns.forEach(col => {
-      columnData[col] = table.rows.map(row => row[col] || '');
-    });
-    relations[table.name] = columnData;
-  });
-  
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ relations, queries }),
-  });
-  
-  const data = await response.json();
-  
-  // If the response is a 400 error, return the error detail
-  if (response.status === 400) {
-    return {"result": `Error: ${data.detail || 'Unknown error'}`};
+function tableToCSV(table: TableData): string {
+    const ret = table.columns.map(s => s.replaceAll(/(\\|,|")/g, '\\$1')).join(',')+'\n'
+        + table.rows.map(
+            r => table.columns.map(c => r[c].toString().replaceAll(/(\\|,|")/g, '\\$1')).join(',')
+        ).join('\n');
+    return ret;
+}
+
+async function executeQuery(tables: TableData[], queries: string[]): Promise<{result: string, error: boolean}> {
+  if (queries.length <= 0) return {"result": "", "error": false};
+  for (const i in tables) {
+    if (!bridge_addTable(tables[i].name.replaceAll(' ', ''), tableToCSV(tables[i]))) {
+        console.error(`Error adding ${tables[i].name}: ${bridge_get_result()}`);
+        console.log(tableToCSV(tables[i]));
+    }
   }
-  
-  return {"result": JSON.stringify(data.results)};
+  let retstr = "";
+  for (const query in queries) {
+      const ret = bridge_run_query(queries[0]);
+      retstr += bridge_get_result();
+      if (ret == 0) {
+        return {"result": retstr, "error": true};
+      }
+  }
+  return {"result": retstr, "error": false};
 }
 
 
@@ -534,82 +537,21 @@ const Body: React.FC<BodyProps> = ({ replaceResult, addToHistory, showSymbols, s
     setIsTableOpen(false);
   };
 
-  const formatResultAsTable = (resultJson: string): string => {
-    try {
-      const data = JSON.parse(resultJson);
-      
-      // Check if data is empty
-      if (!data || typeof data !== 'object') {
-        return 'No results';
-      }
-
-      const columns = Object.keys(data);
-      if (columns.length === 0) {
-        return 'No results';
-      }
-
-      // Get number of rows (assumes all columns have same length)
-      const firstColumn = data[columns[0]];
-      const rowCount = Object.keys(firstColumn).length;
-
-      if (rowCount === 0) {
-        return 'No results';
-      }
-
-      // Helper function to pad strings (alternative to padEnd)
-      const padString = (str: string, length: number): string => {
-        while (str.length < length) {
-          str += ' ';
-        }
-        return str;
-      };
-
-      // Calculate max width for each column
-      const columnWidths: { [key: string]: number } = {};
-      columns.forEach((col: string) => {
-        let maxWidth = col.length;
-        for (let i = 0; i < rowCount; i++) {
-          const value = String(data[col][i.toString()] || '');
-          maxWidth = Math.max(maxWidth, value.length);
-        }
-        columnWidths[col] = maxWidth;
-      });
-
-      // Build header row
-      const headerRow = columns.map((col: string) => 
-        padString(col, columnWidths[col])
-      ).join('  ');
-      let result = headerRow + '\n';
-
-      // Build data rows
-      for (let i = 0; i < rowCount; i++) {
-        const rowValues = columns.map((col: string) => {
-          const value = String(data[col][i.toString()] || '');
-          return padString(value, columnWidths[col]);
-        });
-        result += rowValues.join('  ') + '\n';
-      }
-
-      return result;
-    } catch (e) {
-      return resultJson; // Return original if parsing fails
-    }
-  };
-
   const handleExecuteQuery = async () => {
-    console.log("Executing query:", query);
     const queries = query.split('\n').filter((q: string) => q.trim() !== '');
     const tables = getSelectedTablesData();
+    setCurrentResult("...");
     const resp = await executeQuery(tables, queries);
     const queryStr = queries.join('\n');
-    
+
     // Format and display current result
-    const formattedResult = formatResultAsTable(resp.result);
+    const formattedResult = resp.result;
+    //const formattedResult = resp;
     setCurrentResult(formattedResult);
-    
+
     // Add to local history
     setQueryHistory((history) => [...history, { query: queryStr, result: formattedResult, timestamp: new Date() }]);
-    
+
     replaceResult(resp);
     addToHistory(queryStr, resp);
   };

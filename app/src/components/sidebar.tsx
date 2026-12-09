@@ -75,7 +75,6 @@ export default function Sidebar({
     importFileInput.current?.click();
   };
 
-  console.log(allTables);
   return (
     <div className="w-72 shrink-0 bg-panel border-r-[length:var(--border-heavy)] border-sidebar-ink text-sidebar-ink font-body flex flex-col min-h-0">
 

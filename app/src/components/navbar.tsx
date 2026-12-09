@@ -1,4 +1,5 @@
 import dinoImg from '/dino.png';
+import rpiDinoImg from '/RPIdino.png';
 import * as React from "react";
 
 interface NavbarProps {
@@ -17,7 +18,8 @@ const Navbar: React.FC<NavbarProps> = ({ showGuide, onToggleGuide, showSymbols, 
             <div className="flex items-stretch">
                 <div className="w-72 shrink-0 flex items-center justify-center py-2 bg-olive border-r-[length:var(--border-heavy)] border-ink">
                     <img
-                    src={dinoImg}
+                        // 1/50 chance of being a rpi dino, otherwise normal dino
+                    src={Math.random() < 0.02 ? rpiDinoImg : dinoImg}
                     alt="Dino"
                     style={{ width: '113px', height: '113px' }}
                     />
