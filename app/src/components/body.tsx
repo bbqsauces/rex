@@ -21,12 +21,11 @@ const symbolKeys: { symbol: string; label: string }[] = [
   { symbol: 'σ', label: 'select' },
   { symbol: 'π', label: 'project' },
   { symbol: 'ρ', label: 'rename' },
-  // I've never seen this symbol before, not currently implemented
-  //{ symbol: 'δ', label: 'duplicate elimination' },
+  { symbol: 'δ', label: 'duplicate elimination' },
   { symbol: '⨯', label: 'cartesian product' },
-  //NYI: { symbol: '-', label: 'difference' },
-  //NYI: { symbol: '∪', label: 'union' },
-  //NYI: { symbol: '∩', label: 'intersection' },
+  { symbol: '-', label: 'difference' },
+  { symbol: '∪', label: 'union' },
+  { symbol: '∩', label: 'intersection' },
   { symbol: '⨝', label: 'join' },
   { symbol: '≤', label: 'less or equal' },
   { symbol: '≥', label: 'greater or equal' },
@@ -765,7 +764,7 @@ const Body: React.FC<BodyProps> = ({ replaceResult, addToHistory, showSymbols, s
             onChange={(event) => {
               if (isTheme(event.target.value)) setTheme(event.target.value);
             }}
-            className={`${retroBtn} bg-paper text-ink cursor-pointer`}
+            className={`${retroBtn} [field-sizing:content] bg-paper text-ink cursor-pointer`}
           >
             <option value="retro">Retro Theme</option>
             <option value="classic">Minimal Light Theme</option>
